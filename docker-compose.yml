@@ -1,0 +1,54 @@
+version: '3.8'
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: docker_bt-app
+    container_name: docker_bt-app
+    restart: unless-stopped
+    volumes:
+       - .:/var/www 
+    working_dir: /var/www
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: docker_bt_db
+      DB_USERNAME: root
+      DB_PASSWORD: password
+    networks:
+      - docker_bt_net
+
+  web:
+    image: nginx:alpine
+    container_name: docker_bt-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - docker_bt_net
+
+  db:
+    image: mysql:8.0
+    container_name: docker_bt-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: docker_bt_db
+      MYSQL_ROOT_PASSWORD: password
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - docker_bt_net
+
+networks:
+  docker_bt_net:
+    driver: bridge
+volumes:
+  dbdata:
+    driver: local
